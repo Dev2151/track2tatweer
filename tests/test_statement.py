@@ -7,15 +7,30 @@ from cactus.agent.statement import (
     StatementMismatchError,
     statement,
     statement_json,
+    tidy,
     verify,
     words,
 )
 
 
-def test_the_schema_is_one_object_with_text_and_words():
+def test_the_schema_is_one_object_with_text():
     assert STATEMENT["name"] == "record_statement"
-    assert STATEMENT["parameters"]["required"] == ["text", "words"]
-    assert set(STATEMENT["parameters"]["properties"]) == {"text", "words"}
+    assert STATEMENT["parameters"]["required"] == ["text"]
+    assert set(STATEMENT["parameters"]["properties"]) == {"text"}
+
+
+def test_tidy_adds_the_capital_letters_and_the_full_stop():
+    assert tidy("i set up twelve tables") == "I set up twelve tables."
+    assert tidy("  fixed  a cloth ") == "Fixed a cloth."
+
+
+def test_tidy_adds_and_removes_no_word():
+    said = "i set up twelve table before the gate open"
+    assert words(tidy(said)) == words(said)
+
+
+def test_tidy_keeps_a_full_stop_that_is_there():
+    assert tidy("I fixed it!") == "I fixed it!"
 
 
 def test_words_drop_punctuation_and_case():
@@ -68,8 +83,7 @@ class _FakeAgent:
 def _reply(wrote, said=None):
     envelope = {"type": "call",
                 "function_calls": [{"name": "record_statement",
-                                    "arguments": {"text": wrote,
-                                                  "words": len(wrote.split())}}]}
+                                    "arguments": {"text": wrote}}]}
     if said is not None:
         envelope["audio_text"] = said
     return envelope
@@ -84,7 +98,23 @@ def fake(monkeypatch):
     return install
 
 
-def test_the_statement_comes_back_as_a_record(fake):
+def test_a_copied_record_still_gets_punctuation(fake):
+    fake([_reply("i set up twelve table before the gate open")])
+    record = statement("i set up twelve table before the gate open")
+    assert record["text"] == "I set up twelve table before the gate open."
+    assert record["changed"] is False
+    assert record["verified"] is True
+
+
+def test_the_suppressed_call_counts_as_an_answer(fake):
+    reply = _reply("i set up twelve table before the gate open")
+    reply["function_calls"], reply["suppressed_calls"] = [], reply["function_calls"]
+    fake([reply])
+    record = statement("i set up twelve table before the gate open")
+    assert record["verified"] is True
+
+
+def test_a_tuned_model_may_change_the_words(fake):
     fake([_reply("I set up twelve tables before the gates opened.")])
     record = statement("i set up twelve table before the gate open")
     assert record["said"] == "i set up twelve table before the gate open"
@@ -120,10 +150,10 @@ def test_loose_returns_the_rewrite_with_a_reason(fake):
 
 
 def test_audio_keeps_the_transcript_as_the_spoken_words(fake):
-    fake([_reply("I set up twelve tables.", said="i set up twelve table")])
+    fake([_reply("i set up twelve table", said="i set up twelve table")])
     record = statement(audio="clip.wav")
     assert record["said"] == "i set up twelve table"
-    assert record["text"] == "I set up twelve tables."
+    assert record["text"] == "I set up twelve table."
     assert record["verified"] is True
 
 

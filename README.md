@@ -28,6 +28,36 @@ with cactus.Cactus(tools=[get_weather]) as agent:
 
 `run()` executes your functions and returns their results. Use `complete()` when you want to inspect the proposed calls before executing them.
 
+## Statement JSON (this fork)
+
+This fork adds one job for our app: the words that were spoken go in, and a JSON
+record comes out. No tool is called, and no fact is added to the words.
+
+```python
+import cactus
+
+print(cactus.statement("i set up twelve table before the gate open"))
+# {'said': 'i set up twelve table before the gate open',
+#  'text': 'I set up twelve table before the gate open.',
+#  'words': 8, 'fixes': [], 'changed': False, 'verified': True}
+```
+
+```sh
+cactus statement "i set up twelve table before the gate open"
+```
+
+`said` is what was heard. `text` is the record. `fixes` lists every word that
+changed. `verified` is true only when the record keeps every word: the check runs
+in Python, so a record that adds or drops a word is refused after one repair turn.
+
+Grammar: the base Needle 3 model copies the words and does not rewrite them. The
+capital letter and the full stop come from a Python step that changes no word. A
+tuned `.cact` can fix the grammar as well; pass `weights=...` and read `fixes` to
+see each word it changed.
+
+Pass `audio="clip.wav"` to transcribe first. The record then matches the
+transcript.
+
 ## Voice
 
 [Whistle](https://cactuscompute.com/blog/whistle) transcribes speech in seven languages, with word timestamps and speech embeddings.
