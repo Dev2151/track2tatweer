@@ -4,6 +4,7 @@ from importlib import import_module
 from .parser import HELP, parser
 
 COMMANDS = {
+    "statement": ("cli.statement", "main"),
     "run": ("model.run", "main"),
     "finetune": ("model.finetune", "finetune_local"),
     "generate-data": ("model.finetune", "generate_main"),

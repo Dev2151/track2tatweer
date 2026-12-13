@@ -1,4 +1,5 @@
 from .agent.text import Cactus, extract
+from .agent.statement import StatementMismatchError, statement, statement_json
 from .agent.whistle import Whistle, transcribe, stream
 from .agent.mirage import Mirage, describe
 from .agent.tools import Field, tool
@@ -9,4 +10,5 @@ __version__ = "4.3.0"
 Needle = Cactus
 
 __all__ = ["Cactus", "Needle", "Whistle", "Mirage", "Field", "tool", "extract",
+           "statement", "statement_json", "StatementMismatchError",
            "transcribe", "stream", "describe", "set_threads", "ExtractionValidationError", "__version__"]

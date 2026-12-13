@@ -4,6 +4,7 @@ from ..agent import fetch
 
 HELP = """usage: cactus <command> [options]
 
+  statement      spoken words in, a JSON record out, grammar corrected
   run            run a checkpoint on a query (JAX, Needle 3)
   finetune       train a LoRA adapter on JSONL data
   generate-data  synthesise training data via OpenRouter
@@ -22,6 +23,20 @@ Check the readme for the rest."""
 def parser():
     parser = argparse.ArgumentParser(prog="cactus", add_help=False)
     sub = parser.add_subparsers(dest="command")
+    p = sub.add_parser("statement")
+    p.add_argument("text", type=str, nargs="?", default=None,
+                   help="The words that were spoken. Omit it to read standard input")
+    p.add_argument("--audio", type=str, default=None,
+                   help="A 16 kHz WAV file to transcribe first")
+    p.add_argument("--language", type=str, default=None,
+                   help="The speech language, for example en or ar")
+    p.add_argument("--weights", type=str, default=None,
+                   help="A tuned .cact; defaults to the base Needle 3 model")
+    p.add_argument("--max-new-tokens", type=int, default=512,
+                   dest="max_new_tokens")
+    p.add_argument("--loose", action="store_true",
+                   help="Print the record even when it is not one to one")
+
     p = sub.add_parser("run")
     p.add_argument("--checkpoint", type=str, required=True)
     p.add_argument("--query", type=str, default=None, help="Query text for tool-call generation")
